@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SOUND TEST / JUKEBOX • MAXI & FER</title>
+  <!-- Google Font: Press Start 2P -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-main: #141024;
+      --panel-bg: #241B3D;
+      --border-lavender: #B8A4FF;
+      --text-cream: #F6F2FF;
+      --active-yellow: #FFD84D;
+      --accent-pink: #FF7EB6;
+      --ink-shadow: #090611;
+    }
+
+    * {
+      box-sizing: border-box;
+      image-rendering: pixelated;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      font-family: 'Press Start 2P', monospace;
+      background-color: var(--bg-main);
+      color: var(--text-cream);
+      overflow-x: hidden;
+    }
+
+    /* Fondo atmosférico nocturno lofi */
+    .lofi-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(255, 216, 77, 0.08) 0%, transparent 32%),
+        radial-gradient(circle at 82% 16%, rgba(184, 164, 255, 0.14) 0%, transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(255, 126, 182, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, #0E0B1A 0%, #141024 45%, #1D1533 100%);
+      overflow: hidden;
+    }
+
+    /* Sutil efecto scanlines CRT */
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(9, 6, 17, 0) 0px,
+        rgba(9, 6, 17, 0) 3px,
+        rgba(9, 6, 17, 0.18) 4px
+      );
+    }
+
+    /* Estrellas parpadeantes */
+    .star {
+      position: absolute;
+      background: #F6F2FF;
+      box-shadow: 0 0 6px rgba(246, 242, 255, 0.8);
+      animation: twinkle var(--dur, 3s) steps(2, end) infinite;
+    }
+
+    @keyframes twinkle {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.25; transform: scale(0.75); }
+    }
+
+    /* Luces cálidas superiores tipo cuarto lofi */
+    .fairy-wire {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 44px;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .bulb {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      background: var(--active-yellow);
+      border: 2px solid var(--ink-shadow);
+      box-shadow: 0 0 12px 3px rgba(255, 216, 77, 0.65);
+      animation: bulbGlow 2.6s ease-in-out infinite alternate;
+    }
+
+    .bulb.pink {
+      background: var(--accent-pink);
+      box-shadow: 0 0 12px 3px rgba(255, 126, 182, 0.55);
+    }
+
+    @keyframes bulbGlow {
+      from { opacity: 0.72; }
+      to { opacity: 1; }
+    }
+
+    /* Marco principal pixel art */
+    .pixel-window {
+      position: relative;
+      z-index: 10;
+      background: rgba(20, 16, 36, 0.92);
+      border: 4px solid var(--border-lavender);
+      box-shadow:
+        0 0 0 4px var(--ink-shadow),
+        8px 8px 0 4px var(--ink-shadow),
+        inset 0 0 0 3px rgba(184, 164, 255, 0.22);
+      border-radius: 6px;
+    }
+
+    .pixel-header-plate {
+      background: var(--panel-bg);
+      border: 3px solid var(--border-lavender);
+      box-shadow: 0 4px 0 var(--ink-shadow), inset 0 2px 0 rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+    }
+
+    /* Tarjetas de pista */
+    .track-card {
+      background: var(--panel-bg);
+      border: 3px solid rgba(184, 164, 255, 0.5);
+      box-shadow: 4px 4px 0 var(--ink-shadow);
+      border-radius: 6px;
+      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+      cursor: pointer;
+    }
+
+    .track-card:hover {
+      border-color: var(--border-lavender);
+      transform: translate(-1px, -1px);
+      box-shadow: 5px 5px 0 var(--ink-shadow);
+    }
+
+    .track-card.active {
+      background: linear-gradient(90deg, rgba(255, 216, 77, 0.18) 0%, #2B204A 65%);
+      border-color: var(--active-yellow);
+      box-shadow:
+        0 0 0 2px var(--ink-shadow),
+        0 0 18px rgba(255, 216, 77, 0.35),
+        4px 4px 0 var(--ink-shadow);
+    }
+
+    .track-card.flash {
+      animation: flashPick 0.38s steps(2, end);
+    }
+
+    @keyframes flashPick {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.65); }
+    }
+
+    /* Cursor triangular */
+    .cursor-arrow {
+      display: inline-block;
+      color: var(--active-yellow);
+      opacity: 0;
+      transform: translateX(-4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .track-card.active .cursor-arrow {
+      opacity: 1;
+      transform: translateX(0);
+      animation: arrowBlink 0.9s steps(2, end) infinite;
+    }
+
+    @keyframes arrowBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+
+    /* Caja NOW PLAYING */
+    .now-playing-card {
+      background: #1A142E;
+      border: 3px solid var(--border-lavender);
+      box-shadow: inset 0 0 18px rgba(9, 6, 17, 0.7), 4px 4px 0 var(--ink-shadow);
+      border-radius: 6px;
+    }
+
+    /* Animación de vinilo girando */
+    .vinyl-spin {
+      animation: spinVinyl 2.8s linear infinite;
+    }
+
+    .vinyl-paused {
+      animation-play-state: paused;
+    }
+
+    @keyframes spinVinyl {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Botones arcade */
+    .arcade-btn {
+      background: var(--panel-bg);
+      border: 3px solid var(--border-lavender);
+      box-shadow: 0 4px 0 var(--ink-shadow);
+      border-radius: 6px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+
+    .arcade-btn:hover {
+      filter: brightness(1.14);
+    }
+
+    .arcade-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink-shadow);
+    }
+
+    .arcade-btn.primary {
+      border-color: var(--active-yellow);
+      color: var(--active-yellow);
+    }
+
+    .arcade-btn.pink {
+      border-color: var(--accent-pink);
+      color: var(--accent-pink);
+    }
+
+    .key-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 6px;
+      border: 2px solid currentColor;
+      border-radius: 4px;
+      font-size: 10px;
+      line-height: 1;
+    }
+
+    /* Sombra de texto pixel */
+    .pixel-shadow {
+      text-shadow: 3px 3px 0 var(--ink-shadow);
+    }
+
+    .pixel-shadow-sm {
+      text-shadow: 2px 2px 0 var(--ink-shadow);
+    }
+
+    /* Inputs del modal */
+    .pixel-input {
+      background: #141024;
+      border: 2px solid var(--border-lavender);
+      color: var(--text-cream);
+      border-radius: 4px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .pixel-input:focus {
+      border-color: var(--active-yellow);
+      box-shadow: 0 0 0 2px rgba(255, 216, 77, 0.25);
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center p-3 sm:p-5 md:p-8">
+  <!-- Fondo lofi nocturno -->
+  <div class="lofi-bg" aria-hidden="true">
+    <!-- Estrellas generadas por JS -->
+    <div id="starfield"></div>
+
+    <!-- Luna creciente pixel art -->
+    <div class="absolute top-12 left-6 sm:top-16 sm:left-12 opacity-90">
+      <svg width="76" height="76" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="1" width="4" height="1" fill="#FFD84D" />
+        <rect x="4" y="2" width="3" height="1" fill="#FFD84D" />
+        <rect x="3" y="3" width="3" height="1" fill="#FFD84D" />
+        <rect x="2" y="4" width="3" height="2" fill="#FFD84D" />
+        <rect x="1" y="6" width="3" height="4" fill="#FFD84D" />
+        <rect x="2" y="10" width="3" height="2" fill="#FFD84D" />
+        <rect x="3" y="12" width="4" height="1" fill="#FFD84D" />
+        <rect x="5" y="13" width="5" height="1" fill="#FFD84D" />
+        <rect x="7" y="12" width="4" height="1" fill="#FFD84D" />
+        <rect x="9" y="11" width="3" height="1" fill="#FFD84D" />
+        <rect x="11" y="10" width="2" height="1" fill="#FFD84D" />
+        <rect x="6" y="2" width="2" height="1" fill="#FFF3B0" />
+        <rect x="4" y="4" width="1" height="2" fill="#FFF3B0" />
+        <rect x="2" y="6" width="1" height="3" fill="#FFF3B0" />
+      </svg>
+    </div>
+
+    <!-- Silueta sutil de cuarto / ventana en el fondo -->
+    <div class="hidden md:block absolute bottom-0 left-0 right-0 h-28 bg-[#0D0919]/70 border-t-4 border-[#241B3D]"></div>
+    <div class="hidden lg:block absolute bottom-8 right-10 opacity-35">
+      <svg width="110" height="72" viewBox="0 0 22 14" xmlns="http://www.w3.org/2000/svg">
+        <!-- Gatito dormido minimal pixel art -->
+        <rect x="5" y="8" width="12" height="5" fill="#B8A4FF" />
+        <rect x="4" y="9" width="14" height="3" fill="#B8A4FF" />
+        <rect x="5" y="6" width="2" height="2" fill="#B8A4FF" />
+        <rect x="10" y="6" width="2" height="2" fill="#B8A4FF" />
+        <rect x="16" y="10" width="3" height="2" fill="#B8A4FF" />
+        <rect x="18" y="8" width="1" height="2" fill="#B8A4FF" />
+        <rect x="7" y="9" width="2" height="1" fill="#141024" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- Luces cálidas superiores -->
+  <div class="fairy-wire" aria-hidden="true">
+    <svg class="w-full h-12" viewBox="0 0 1200 48" preserveAspectRatio="none">
+      <path d="M0,10 Q150,42 300,12 T600,12 T900,12 T1200,10" fill="none" stroke="#090611" stroke-width="3" />
+    </svg>
+    <div class="bulb" style="left: 8%; top: 20px;"></div>
+    <div class="bulb pink" style="left: 19%; top: 22px; animation-delay: 0.4s;"></div>
+    <div class="bulb" style="left: 33%; top: 18px; animation-delay: 0.8s;"></div>
+    <div class="bulb" style="left: 50%; top: 12px; animation-delay: 0.2s;"></div>
+    <div class="bulb pink" style="left: 66%; top: 22px; animation-delay: 0.6s;"></div>
+    <div class="bulb" style="left: 81%; top: 19px; animation-delay: 1s;"></div>
+    <div class="bulb pink" style="left: 93%; top: 16px; animation-delay: 0.5s;"></div>
+  </div>
+
+  <div class="scanlines" aria-hidden="true"></div>
+
+  <!-- Ventana Principal del Jukebox -->
+  <main class="pixel-window w-full max-w-5xl p-4 sm:p-6 md:p-7 mt-4">
+    <!-- Botón discreto Editar Links -->
+    <div class="flex justify-end mb-2">
+      <button
+        id="openEditorBtn"
+        type="button"
+        class="text-[9px] sm:text-[10px] px-2.5 py-1.5 rounded border-2 border-[#B8A4FF]/70 bg-[#241B3D] text-[#B8A4FF] hover:text-[#FFD84D] hover:border-[#FFD84D] transition-colors"
+      >
+        ✎ EDITAR LINKS
+      </button>
+    </div>
+
+    <!-- Encabezado superior -->
+    <header class="text-center mb-5 sm:mb-6">
+      <div class="inline-block pixel-header-plate px-4 py-3 sm:px-7 sm:py-3.5 mb-3 max-w-full">
+        <h1 class="text-xs sm:text-base md:text-xl text-[#FFD84D] pixel-shadow leading-relaxed">
+          ♪ SOUND TEST / JUKEBOX ♪
+        </h1>
+      </div>
+      <div class="flex items-center justify-center gap-2 text-[9px] sm:text-[11px] text-[#F6F2FF] pixel-shadow-sm">
+        <svg width="14" height="14" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true">
+          <rect x="1" y="2" width="3" height="2" fill="#FF7EB6" />
+          <rect x="6" y="2" width="3" height="2" fill="#FF7EB6" />
+          <rect x="0" y="3" width="10" height="2" fill="#FF7EB6" />
+          <rect x="1" y="5" width="8" height="2" fill="#FF7EB6" />
+          <rect x="2" y="7" width="6" height="1" fill="#FF7EB6" />
+          <rect x="4" y="8" width="2" height="1" fill="#FF7EB6" />
+        </svg>
+        <span>SELECT YOUR TRACK • MAXI &amp; FER</span>
+        <svg width="14" height="14" viewBox="0 0 10 10" class="shrink-0" aria-hidden="true">
+          <rect x="1" y="2" width="3" height="2" fill="#FF7EB6" />
+          <rect x="6" y="2" width="3" height="2" fill="#FF7EB6" />
+          <rect x="0" y="3" width="10" height="2" fill="#FF7EB6" />
+          <rect x="1" y="5" width="8" height="2" fill="#FF7EB6" />
+          <rect x="2" y="7" width="6" height="1" fill="#FF7EB6" />
+          <rect x="4" y="8" width="2" height="1" fill="#FF7EB6" />
+        </svg>
+      </div>
+    </header>
+
+    <!-- Grid de 2 columnas (4 izquierda + 3 derecha + Now Playing) -->
+    <section class="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4 mb-5" aria-label="Selector de pistas">
+      <!-- Columna izquierda: 01 a 04 -->
+      <div id="colLeft" class="flex flex-col gap-3"></div>
+
+      <!-- Columna derecha: 05 a 07 + NOW PLAYING -->
+      <div class="flex flex-col gap-3">
+        <div id="colRight" class="flex flex-col gap-3"></div>
+
+        <!-- Caja 8: NOW PLAYING -->
+        <article id="nowPlayingBox" class="now-playing-card p-3 sm:p-3.5 flex items-center gap-3 min-h-[108px]">
+          <!-- Vinilo pixel art giratorio -->
+          <div class="shrink-0 relative flex items-center justify-center w-16 h-16">
+            <svg id="vinylIcon" class="w-16 h-16 vinyl-spin vinyl-paused" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+              <rect x="5" y="1" width="6" height="14" fill="#090611" />
+              <rect x="3" y="2" width="10" height="12" fill="#090611" />
+              <rect x="2" y="3" width="12" height="10" fill="#090611" />
+              <rect x="1" y="5" width="14" height="6" fill="#090611" />
+              <!-- Brillo del disco -->
+              <rect x="4" y="3" width="2" height="1" fill="#3B2E5E" />
+              <rect x="3" y="4" width="1" height="2" fill="#3B2E5E" />
+              <rect x="10" y="12" width="2" height="1" fill="#3B2E5E" />
+              <rect x="12" y="10" width="1" height="2" fill="#3B2E5E" />
+              <!-- Etiqueta central rosa/amarilla -->
+              <rect x="6" y="5" width="4" height="6" fill="#FF7EB6" />
+              <rect x="5" y="6" width="6" height="4" fill="#FF7EB6" />
+              <!-- Agujero central -->
+              <rect x="7" y="7" width="2" height="2" fill="#FFD84D" />
+            </svg>
+          </div>
+
+          <!-- Info de pista actual -->
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <p id="npHeader" class="text-[9px] sm:text-[10px] text-[#FFD84D] truncate">
+                NOW PLAYING: TRACK 01
+              </p>
+              <span id="npStatus" class="text-[8px] px-1.5 py-0.5 rounded bg-[#241B3D] text-[#FF7EB6] border border-[#FF7EB6]/60 shrink-0">
+                PAUSE
+              </span>
+            </div>
+
+            <p id="npSongTitle" class="text-[8px] sm:text-[9px] text-[#B8A4FF] truncate mb-1.5">
+              ♪ Selecciona una pista...
+            </p>
+
+            <p id="npQuote" class="text-[8px] leading-[1.45] text-[#F6F2FF] mb-2">
+              « Si esta canción fuera un lugar, tendría tu nombre. »
+            </p>
+
+            <!-- Barra de progreso en bloques pixelados -->
+            <div class="flex items-center justify-between gap-2 text-[8px] text-[#B8A4FF]">
+              <span id="npTime">00:00</span>
+              <span id="npProgressBar" class="text-[#FFD84D] tracking-tighter text-[9px] sm:text-[10px]">
+                [□□□□□□□□□□]
+              </span>
+              <span id="npDuration">03:12</span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Barra de controles arcade -->
+    <footer class="flex flex-col sm:flex-row items-center justify-center gap-2.5 sm:gap-4 pt-3 border-t-2 border-[#B8A4FF]/35">
+      <button id="btnListen" type="button" class="arcade-btn primary w-full sm:w-auto px-4 py-2.5 text-[10px] flex items-center justify-center gap-2">
+        <span class="key-badge">A</span>
+        <span id="btnListenLabel">ESCUCHAR</span>
+      </button>
+
+      <button id="btnBack" type="button" class="arcade-btn pink w-full sm:w-auto px-4 py-2.5 text-[10px] flex items-center justify-center gap-2">
+        <span class="key-badge">B</span>
+        <span>VOLVER</span>
+      </button>
+
+      <button id="btnRandom" type="button" class="arcade-btn w-full sm:w-auto px-4 py-2.5 text-[10px] text-[#F6F2FF] flex items-center justify-center gap-2">
+        <span class="key-badge">X</span>
+        <span>RANDOM</span>
+      </button>
+    </footer>
+
+    <!-- Mensaje / Toast retro -->
+    <div id="statusToast" class="mt-3 min-h-[18px] text-center text-[9px] text-[#FFD84D] pixel-shadow-sm"></div>
+  </main>
+
+  <!-- Modal para editar títulos y links (guardado en localStorage) -->
+  <div id="editorModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#090611]/85 p-3 sm:p-6">
+    <div class="pixel-window w-full max-w-2xl max-h-[88vh] flex flex-col p-4 sm:p-5">
+      <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b-2 border-[#B8A4FF]/40">
+        <h2 class="text-[11px] sm:text-xs text-[#FFD84D]">✎ EDITAR CANCIONES Y LINKS</h2>
+        <button id="closeEditorBtn" type="button" class="arcade-btn pink px-2.5 py-1 text-[9px]">
+          X
+        </button>
+      </div>
+
+      <p class="text-[8px] sm:text-[9px] text-[#B8A4FF] leading-relaxed mb-3">
+        Pega tus canciones reales y links de YouTube Music o Spotify. Se guardan automáticamente en este navegador.
+      </p>
+
+      <div id="editorFields" class="flex-1 overflow-y-auto pr-1 space-y-3 mb-4"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t-2 border-[#B8A4FF]/40">
+        <button id="resetTracksBtn" type="button" class="arcade-btn px-3 py-2 text-[9px] text-[#FF7EB6] border-[#FF7EB6]">
+          RESTAURAR
+        </button>
+        <div class="flex gap-2">
+          <button id="cancelEditorBtn" type="button" class="arcade-btn px-3 py-2 text-[9px] text-[#F6F2FF]">
+            CANCELAR
+          </button>
+          <button id="saveEditorBtn" type="button" class="arcade-btn primary px-4 py-2 text-[9px]">
+            GUARDAR
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURACIÓN DE PISTAS (Puedes editar tus links aquí o con el botón)
+    // =========================================================================
+    const STORAGE_KEY = 'maxi_fer_jukebox_tracks_v1';
+
+    const DEFAULT_TRACKS = [
+      {
+        id: '01',
+        code: '01. FIRST PLAY',
+        subtitle: 'LA QUE ME RECUERDA A TI',
+        quote: 'Si esta canción fuera un lugar, tendría tu nombre.',
+        songTitle: 'ILLIT — Magnetic', // <-- Cambia por el nombre de tu canción
+        durationSec: 161, // 02:41
+        url: 'https://music.youtube.com/search?q=ILLIT+Magnetic' // <-- Pega tu link real aquí
+      },
+      {
+        id: '02',
+        code: '02. MODO CO-OP',
+        subtitle: 'PARTIDA EN DÚO',
+        quote: 'Dos controles, una sola partida.',
+        songTitle: 'ILLIT — Lucky Girl Syndrome',
+        durationSec: 140,
+        url: 'https://music.youtube.com/search?q=ILLIT+Lucky+Girl+Syndrome'
+      },
+      {
+        id: '03',
+        code: '03. ZONA NUEVA',
+        subtitle: 'PRIMERA VEZ',
+        quote: 'El mapa todavía no se carga, pero vamos juntos.',
+        songTitle: 'ILLIT — Cherish (My Love)',
+        durationSec: 176,
+        url: 'https://music.youtube.com/search?q=ILLIT+Cherish+My+Love'
+      },
+      {
+        id: '04',
+        code: '04. LOOT SECRETO',
+        subtitle: 'EASTER EGG',
+        quote: 'De las cosas que solo encuentras si exploras con la persona correcta.',
+        songTitle: 'Pista secreta — Bonus Track',
+        durationSec: 192,
+        url: 'https://music.youtube.com/'
+      },
+      {
+        id: '05',
+        code: '05. MODO NOCHE',
+        subtitle: 'SIN PRISAS',
+        quote: 'Otro nivel más y ya… (mentira).',
+        songTitle: 'Lofi Beats — Midnight Co-op',
+        durationSec: 205,
+        url: 'https://music.youtube.com/search?q=lofi+beats+night+gaming'
+      },
+      {
+        id: '06',
+        code: '06. FAIL EPICO',
+        subtitle: 'BONUS FAIL',
+        quote: 'Cuando perdimos la partida pero ganamos la anécdota.',
+        songTitle: 'Tema divertido — Chaos Mode',
+        durationSec: 158,
+        url: 'https://music.youtube.com/'
+      },
+      {
+        id: '07',
+        code: '07. NEXT STAGE',
+        subtitle: 'LVL UP',
+        quote: 'Para todos los juegos y lugares que todavía no desbloqueamos.',
+        songTitle: 'Final feliz — Hall of Fame',
+        durationSec: 214,
+        url: 'https://music.youtube.com/'
+      }
+    ];
+
+    // Estado de la aplicación
+    let tracks = loadTracks();
+    let activeIndex = 0;
+    let isPlaying = false;
+    let elapsedSec = 0;
+    let timerId = null;
+    let toastTimerId = null;
+
+    // Referencias del DOM
+    const colLeft = document.getElementById('colLeft');
+    const colRight = document.getElementById('colRight');
+    const vinylIcon = document.getElementById('vinylIcon');
+    const npHeader = document.getElementById('npHeader');
+    const npStatus = document.getElementById('npStatus');
+    const npSongTitle = document.getElementById('npSongTitle');
+    const npQuote = document.getElementById('npQuote');
+    const npTime = document.getElementById('npTime');
+    const npDuration = document.getElementById('npDuration');
+    const npProgressBar = document.getElementById('npProgressBar');
+    const btnListen = document.getElementById('btnListen');
+    const btnListenLabel = document.getElementById('btnListenLabel');
+    const btnBack = document.getElementById('btnBack');
+    const btnRandom = document.getElementById('btnRandom');
+    const statusToast = document.getElementById('statusToast');
+
+    // Editor modal
+    const editorModal = document.getElementById('editorModal');
+    const editorFields = document.getElementById('editorFields');
+    const openEditorBtn = document.getElementById('openEditorBtn');
+    const closeEditorBtn = document.getElementById('closeEditorBtn');
+    const cancelEditorBtn = document.getElementById('cancelEditorBtn');
+    const saveEditorBtn = document.getElementById('saveEditorBtn');
+    const resetTracksBtn = document.getElementById('resetTracksBtn');
+
+    // Cargar pistas desde localStorage con fallback seguro
+    function loadTracks() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return DEFAULT_TRACKS.map((t) => ({ ...t }));
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === DEFAULT_TRACKS.length) {
+          return parsed;
+        }
+      } catch (err) {
+        console.warn('No se pudo leer localStorage:', err);
+      }
+      return DEFAULT_TRACKS.map((t) => ({ ...t }));
+    }
+
+    function saveTracks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tracks));
+      } catch (err) {
+        console.warn('No se pudo guardar en localStorage:', err);
+      }
+    }
+
+    // Formatear segundos a MM:SS
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    // Barra de progreso pixelada de 10 bloques
+    function renderProgressBar(current, total) {
+      const blocks = 10;
+      const ratio = total > 0 ? Math.min(1, current / total) : 0;
+      const filled = Math.round(ratio * blocks);
+      return `[${'■'.repeat(filled)}${'□'.repeat(blocks - filled)}]`;
+    }
+
+    // Mostrar aviso temporal retro
+    function showToast(msg) {
+      statusToast.textContent = msg;
+      clearTimeout(toastTimerId);
+      toastTimerId = setTimeout(() => {
+        statusToast.textContent = '';
+      }, 2800);
+    }
+
+    // Pequeño SVG de vinilo para cada fila
+    function miniVinylSVG() {
+      return `
+        <svg class="w-8 h-8 shrink-0" viewBox="0 0 16 16" aria-hidden="true">
+          <rect x="4" y="1" width="8" height="14" fill="#090611" />
+          <rect x="2" y="2" width="12" height="12" fill="#090611" />
+          <rect x="1" y="4" width="14" height="8" fill="#090611" />
+          <rect x="4" y="3" width="2" height="1" fill="#3B2E5E" />
+          <rect x="6" y="6" width="4" height="4" fill="#FF7EB6" />
+          <rect x="7" y="7" width="2" height="2" fill="#FFD84D" />
+        </svg>
+      `;
+    }
+
+    // Renderizar las 2 columnas de pistas
+    function renderTrackList() {
+      colLeft.innerHTML = '';
+      colRight.innerHTML = '';
+
+      tracks.forEach((track, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = index;
+        btn.className = `track-card w-full text-left p-3 sm:p-3.5 flex items-center gap-2.5 sm:gap-3 ${
+          index === activeIndex ? 'active' : ''
+        }`;
+        btn.innerHTML = `
+          ${miniVinylSVG()}
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="cursor-arrow text-[10px]">▶</span>
+              <span class="text-[10px] sm:text-[11px] ${
+                index === activeIndex ? 'text-[#FFD84D]' : 'text-[#F6F2FF]'
+              } truncate">${track.code}</span>
+            </div>
+            <p class="text-[8px] text-[#B8A4FF] truncate">${track.subtitle}</p>
+          </div>
+        `;
+        btn.addEventListener('click', () => selectTrack(index, true));
+
+        if (index < 4) {
+          colLeft.appendChild(btn);
+        } else {
+          colRight.appendChild(btn);
+        }
+      });
+    }
+
+    // Actualizar recuadro NOW PLAYING
+    function updateNowPlaying() {
+      const track = tracks[activeIndex];
+      npHeader.textContent = `NOW PLAYING: TRACK ${track.id}`;
+      npSongTitle.textContent = `♪ ${track.songTitle || 'Sin título asignado'}`;
+      npQuote.textContent = `« ${track.quote} »`;
+      npTime.textContent = formatTime(elapsedSec);
+      npDuration.textContent = formatTime(track.durationSec);
+      npProgressBar.textContent = renderProgressBar(elapsedSec, track.durationSec);
+
+      if (isPlaying) {
+        npStatus.textContent = 'PLAY';
+        npStatus.classList.remove('text-[#FF7EB6]', 'border-[#FF7EB6]/60');
+        npStatus.classList.add('text-[#FFD84D]', 'border-[#FFD84D]');
+        vinylIcon.classList.remove('vinyl-paused');
+        btnListenLabel.textContent = 'PAUSAR';
+      } else {
+        npStatus.textContent = 'PAUSE';
+        npStatus.classList.remove('text-[#FFD84D]', 'border-[#FFD84D]');
+        npStatus.classList.add('text-[#FF7EB6]', 'border-[#FF7EB6]/60');
+        vinylIcon.classList.add('vinyl-paused');
+        btnListenLabel.textContent = 'ESCUCHAR';
+      }
+    }
+
+    // Control de reproducción visual simulada
+    function startTimer() {
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        if (!isPlaying) return;
+        const track = tracks[activeIndex];
+        elapsedSec += 1;
+        if (elapsedSec >= track.durationSec) {
+          elapsedSec = 0;
+        }
+        npTime.textContent = formatTime(elapsedSec);
+        npProgressBar.textContent = renderProgressBar(elapsedSec, track.durationSec);
+      }, 1000);
+    }
+
+    // Seleccionar una pista
+    function selectTrack(index, autoPlay = false, withFlash = false) {
+      activeIndex = index;
+      elapsedSec = 0;
+      if (autoPlay) {
+        isPlaying = true;
+      }
+      renderTrackList();
+      updateNowPlaying();
+
+      if (withFlash) {
+        const card = document.querySelector(`.track-card[data-index="${index}"]`);
+        if (card) {
+          card.classList.add('flash');
+          setTimeout(() => card.classList.remove('flash'), 400);
+        }
+      }
+    }
+
+    // Botón [A] ESCUCHAR
+    btnListen.addEventListener('click', () => {
+      const track = tracks[activeIndex];
+      isPlaying = !isPlaying;
+      updateNowPlaying();
+
+      if (isPlaying) {
+        showToast(`▶ REPRODUCIENDO ${track.code}...`);
+        if (track.url && track.url.trim().startsWith('http')) {
+          window.open(track.url.trim(), '_blank', 'noopener,noreferrer');
+        }
+      } else {
+        showToast('❚❚ PAUSA');
+      }
+    });
+
+    // Botón [B] VOLVER
+    btnBack.addEventListener('click', () => {
+      isPlaying = false;
+      selectTrack(0, false, false);
+      showToast('VOLVIENDO AL MENU PRINCIPAL...');
+    });
+
+    // Botón [X] RANDOM
+    btnRandom.addEventListener('click', () => {
+      let next = activeIndex;
+      while (next === activeIndex && tracks.length > 1) {
+        next = Math.floor(Math.random() * tracks.length);
+      }
+      selectTrack(next, true, true);
+      showToast(`✦ RANDOM: ${tracks[next].code}`);
+    });
+
+    // Navegación con teclado (flechas + Enter/A + Escape/B + X)
+    window.addEventListener('keydown', (e) => {
+      if (!editorModal.classList.contains('hidden')) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        selectTrack((activeIndex + 1) % tracks.length, isPlaying);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectTrack((activeIndex - 1 + tracks.length) % tracks.length, isPlaying);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (activeIndex < 4) {
+          selectTrack(Math.min(activeIndex + 4, tracks.length - 1), isPlaying);
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (activeIndex >= 4) {
+          selectTrack(activeIndex - 4, isPlaying);
+        }
+      } else if (e.key === 'Enter' || e.key.toLowerCase() === 'a') {
+        btnListen.click();
+      } else if (e.key === 'Escape' || e.key.toLowerCase() === 'b') {
+        btnBack.click();
+      } else if (e.key.toLowerCase() === 'x') {
+        btnRandom.click();
+      }
+    });
+
+    // =========================================================================
+    // MODAL: EDITAR LINKS Y TÍTULOS
+    // =========================================================================
+    function openEditor() {
+      editorFields.innerHTML = '';
+      tracks.forEach((track, idx) => {
+        const block = document.createElement('div');
+        block.className = 'p-3 rounded border-2 border-[#B8A4FF]/40 bg-[#241B3D]/70';
+        block.innerHTML = `
+          <p class="text-[9px] text-[#FFD84D] mb-2">${track.code} — ${track.subtitle}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="block">
+              <span class="block text-[7px] text-[#B8A4FF] mb-1">Canción / Artista</span>
+              <input
+                type="text"
+                data-field="songTitle"
+                data-index="${idx}"
+                value="${(track.songTitle || '').replace(/"/g, '&quot;')}"
+                class="pixel-input w-full px-2 py-1.5"
+                placeholder="Ej: ILLIT — Magnetic"
+              />
+            </label>
+            <label class="block">
+              <span class="block text-[7px] text-[#B8A4FF] mb-1">Link YouTube Music / Spotify</span>
+              <input
+                type="url"
+                data-field="url"
+                data-index="${idx}"
+                value="${(track.url || '').replace(/"/g, '&quot;')}"
+                class="pixel-input w-full px-2 py-1.5"
+                placeholder="https://music.youtube.com/..."
+              />
+            </label>
+          </div>
+        `;
+        editorFields.appendChild(block);
+      });
+
+      editorModal.classList.remove('hidden');
+      editorModal.classList.add('flex');
+    }
+
+    function closeEditor() {
+      editorModal.classList.add('hidden');
+      editorModal.classList.remove('flex');
+    }
+
+    openEditorBtn.addEventListener('click', openEditor);
+    closeEditorBtn.addEventListener('click', closeEditor);
+    cancelEditorBtn.addEventListener('click', closeEditor);
+
+    saveEditorBtn.addEventListener('click', () => {
+      const inputs = editorFields.querySelectorAll('input[data-field]');
+      inputs.forEach((input) => {
+        const idx = Number(input.dataset.index);
+        const field = input.dataset.field;
+        tracks[idx][field] = input.value.trim();
+      });
+      saveTracks();
+      updateNowPlaying();
+      closeEditor();
+      showToast('✓ LINKS GUARDADOS');
+    });
+
+    resetTracksBtn.addEventListener('click', () => {
+      tracks = DEFAULT_TRACKS.map((t) => ({ ...t }));
+      saveTracks();
+      renderTrackList();
+      updateNowPlaying();
+      openEditor();
+      showToast('↺ PISTAS RESTAURADAS');
+    });
+
+    // Generar estrellas pixel art en el fondo
+    function initStarfield() {
+      const field = document.getElementById('starfield');
+      const count = 46;
+      for (let i = 0; i < count; i++) {
+        const star = document.createElement('div');
+        star.className = 'star';
+        const size = Math.random() > 0.72 ? 4 : 2;
+        star.style.width = `${size}px`;
+        star.style.height = `${size}px`;
+        star.style.left = `${Math.random() * 100}%`;
+        star.style.top = `${Math.random() * 75}%`;
+        star.style.setProperty('--dur', `${2.2 + Math.random() * 3.4}s`);
+        star.style.animationDelay = `${Math.random() * 2.5}s`;
+        field.appendChild(star);
+      }
+    }
+
+    // Inicio
+    window.addEventListener('load', () => {
+      initStarfield();
+      renderTrackList();
+      updateNowPlaying();
+      startTimer();
+    });
+  </script>
+</body>
+</html>
